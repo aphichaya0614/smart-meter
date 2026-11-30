@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SMART METER — Acoustic Telemetry System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <div class="ambient-glow"></div>
+
+  <header>
+    <div class="nav-container">
+      <div class="brand">
+        <div class="brand-emblem">
+          <div class="emblem-core"></div>
+        </div>
+        <div class="brand-text">
+          <span class="brand-title">SMART METER</span>
+          <span class="brand-divider"></span>
+          <span class="brand-series">SERIES 01 · ACOUSTIC NODE</span>
+        </div>
+      </div>
+
+      <div class="header-right">
+        <span class="mono clock-text" id="clockDisplay">--:--:-- ICT</span>
+        <div class="conn-pill">
+          <span class="dot" id="connDot"></span>
+          <span class="mono" id="connText">CONNECTING</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="alert-banner" id="alertBanner">
+      <div class="alert-content">
+        <span class="alert-indicator"></span>
+        <span><strong>CRITICAL ANOMALY:</strong> แรงสั่นสะเทือนเกินค่ามาตรฐานที่ตั้งไว้ ตรวจพบความเสี่ยงน้ำรั่วซึมในเส้นท่อ</span>
+      </div>
+      <button class="btn btn-subtle" onclick="resetAlert()">Dismiss Alert</button>
+    </div>
+
+    <!-- Top Showcase: Hardware Visual + Live KPIs -->
+    <section class="hero-grid">
+      <!-- Hardware Twin Card -->
+      <div class="card hardware-card">
+        <div class="hardware-top">
+          <div>
+            <span class="micro-label">ACTIVE HARDWARE UNIT</span>
+            <h1 class="hardware-name">Piezo Acoustic Sensor</h1>
+          </div>
+          <div id="statusBadge" class="badge badge-ok">
+            <span class="badge-dot"></span>
+            <span id="statusText">NOMINAL</span>
+          </div>
+        </div>
+
+        <div class="hardware-stage">
+          <div class="acoustic-ring" id="devicePulseRing"></div>
+          <img
+            src="device.png"
+            alt="Smart Meter Hardware"
+            class="device-photo"
+            id="deviceImg"
+            onerror="this.style.display='none'; document.getElementById('deviceFallback').style.display='flex';"
+          />
+          <!-- Fallback Architectural Schematic if device.png is not saved yet -->
+          <div class="device-fallback" id="deviceFallback">
+            <svg width="180" height="110" viewBox="0 0 180 110" fill="none">
+              <line x1="10" y1="78" x2="170" y2="78" stroke="#3F3F46" stroke-width="10" stroke-linecap="round"/>
+              <rect x="52" y="24" width="76" height="44" rx="12" fill="#18181B" stroke="#D6C7B2" stroke-width="1.2"/>
+              <rect x="52" y="24" width="76" height="11" rx="5.5" fill="#27272A"/>
+              <circle cx="68" cy="48" r="2.5" fill="#10B981"/>
+              <path d="M68 68V88M112 68V88" stroke="#A1A1AA" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+            <span class="mono" style="font-size: 10px; color: var(--text-muted); margin-top: 6px;">SAVE IMAGE AS device.png TO DISPLAY RENDER</span>
+          </div>
+        </div>
+
+        <div class="hardware-specs mono">
+          <div class="spec-item">
+            <span class="spec-key">CORE</span>
+            <span class="spec-val">ESP32-C3</span>
+          </div>
+          <div class="spec-item">
+            <span class="spec-key">TRANSDUCER</span>
+            <span class="spec-val">27MM PIEZO</span>
+          </div>
+          <div class="spec-item">
+            <span class="spec-key">ENCLOSURE</span>
+            <span class="spec-val">IP65 SEALED</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Metrics & Waveform -->
+      <div class="telemetry-column">
+        <div class="kpi-strip">
+          <div class="card kpi-card">
+            <span class="micro-label">AMPLITUDE</span>
+            <div class="kpi-value mono">
+              <span id="vibValue">0</span>
+              <span class="kpi-unit">ADC</span>
+            </div>
+            <span class="kpi-sub mono" id="peakText">PEAK · 0 ADC</span>
+          </div>
+
+          <div class="card kpi-card">
+            <span class="micro-label">THRESHOLD</span>
+            <div class="kpi-value mono">
+              <span id="threshDisplay">350</span>
+              <span class="kpi-unit">ADC</span>
+            </div>
+            <span class="kpi-sub" id="statusDesc">System standing by</span>
+          </div>
+
+          <div class="card kpi-card">
+            <span class="micro-label">POWER CELL</span>
+            <div class="kpi-value mono">
+              <span id="batValue">94</span>
+              <span class="kpi-unit">%</span>
+            </div>
+            <span class="kpi-sub mono" id="lastSync">SYNC · --:--:--</span>
+          </div>
+        </div>
+
+        <!-- Oscilloscope Card -->
+        <div class="card waveform-card">
+          <div class="card-header">
+            <div>
+              <span class="card-title">Live Acoustic Telemetry</span>
+              <span class="card-subtitle">Real-time pipe vibration spectrum</span>
+            </div>
+            <div class="legend">
+              <div class="legend-item"><span class="line-sample"></span> Signal</div>
+              <div class="legend-item"><span class="line-sample dashed"></span> Limit</div>
+            </div>
+          </div>
+          <div class="canvas-wrap">
+            <canvas id="waveCanvas"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bottom Grid: Controls + Event Log -->
+    <section class="bottom-grid">
+      <!-- Precision Calibration -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <span class="card-title">Precision Calibration</span>
+            <span class="card-subtitle">Remote sensor tuning</span>
+          </div>
+        </div>
+
+        <div class="control-block">
+          <div class="control-label-row">
+            <span>Sensitivity Threshold</span>
+            <span class="mono champagne-text" id="sliderValLabel">350 ADC</span>
+          </div>
+          <input type="range" id="threshSlider" min="50" max="1000" step="10" value="350" />
+          <p class="control-desc">ปรับความไวในการตรวจจับแรงสั่นสะเทือน (ค่าต่ำ = จับเสียงน้ำหยดเบาๆ)</p>
+        </div>
+
+        <div class="switch-row">
+          <div>
+            <div class="switch-title">Night Guard (Away Mode)</div>
+            <div class="switch-desc">แจ้งเตือนทันทีเมื่อตรวจพบการไหลของน้ำช่วงไม่อยู่บ้าน</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="awayToggle" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="control-block" style="margin-top: 20px;">
+          <span class="micro-label" style="display:block; margin-bottom: 10px;">DIAGNOSTIC SIMULATION</span>
+          <div class="btn-row">
+            <button class="btn btn-subtle" onclick="simulateSignal(120)">Normal Flow</button>
+            <button class="btn btn-champagne" onclick="simulateSignal(680)">Simulate Leak</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Telemetry Event Log -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <span class="card-title">Telemetry Event Log</span>
+            <span class="card-subtitle">Cloud synchronized history</span>
+          </div>
+          <span class="mono live-tag">STREAMING</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>Classification</th>
+                <th>Amplitude</th>
+                <th>Limit</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="logTableBody">
+              <tr>
+                <td class="mono" colspan="5" style="color: var(--text-muted);">Awaiting telemetry stream from node...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
