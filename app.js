@@ -4,6 +4,8 @@ const DEVICE_ENDPOINT = `${FIREBASE_DB_URL}/device.json`;
 
 let state = {
   vibration: 0,
+  flowRate: 0,
+  totalLiters: 0,
   threshold: 350,
   awayMode: false,
   battery: 94,
@@ -89,6 +91,8 @@ function drawWaveform() {
 
 function updateUI() {
   document.getElementById('vibValue').textContent = state.vibration;
+  document.getElementById('flowRateValue').textContent = Number(state.flowRate).toFixed(2);
+  document.getElementById('totalLitersValue').textContent = Number(state.totalLiters).toFixed(2);
   document.getElementById('threshDisplay').textContent = state.threshold;
   document.getElementById('sliderValLabel').textContent = `${state.threshold} ADC`;
   document.getElementById('threshSlider').value = state.threshold;
@@ -102,16 +106,19 @@ function updateUI() {
   const banner = document.getElementById('alertBanner');
   const pulseRing = document.getElementById('devicePulseRing');
 
-  if (state.vibration >= state.threshold) {
+  const isLeakAlert = state.vibration >= state.threshold || (state.awayMode && state.flowRate > 0.05);
+  const isFlowing = state.vibration > 50 || state.flowRate > 0.05;
+
+  if (isLeakAlert) {
     badge.className = 'badge badge-alert';
     statusText.textContent = 'LEAK ALERT';
-    desc.textContent = 'Threshold exceeded';
+    desc.textContent = state.awayMode && state.flowRate > 0.05 ? 'Night Guard triggered' : 'Threshold exceeded';
     banner.classList.add('active');
     pulseRing.className = 'acoustic-ring alert';
-  } else if (state.vibration > 50) {
+  } else if (isFlowing) {
     badge.className = 'badge badge-warn';
     statusText.textContent = 'FLOW ACTIVE';
-    desc.textContent = 'Normal pipe flow';
+    desc.textContent = `Flowing at ${Number(state.flowRate).toFixed(2)} L/m`;
     pulseRing.className = 'acoustic-ring active';
   } else {
     badge.className = 'badge badge-ok';
@@ -123,7 +130,7 @@ function updateUI() {
   drawWaveform();
 }
 
-function addLogRow(eventLabel, amp, thresh, isAlert) {
+function addLogRow(eventLabel, amp, flow, thresh, isAlert) {
   const tbody = document.getElementById('logTableBody');
   if (tbody.children.length === 1 && tbody.children[0].children.length === 1) {
     tbody.innerHTML = '';
@@ -134,6 +141,7 @@ function addLogRow(eventLabel, amp, thresh, isAlert) {
     <td class="mono">${now}</td>
     <td style="color: var(--text-primary);">${eventLabel}</td>
     <td class="mono">${amp} ADC</td>
+    <td class="mono">${Number(flow).toFixed(2)} L/m</td>
     <td class="mono">${thresh} ADC</td>
     <td><span class="badge ${isAlert ? 'badge-alert' : 'badge-ok'}" style="font-size:9px;padding:3px 8px;">${isAlert ? 'ALERT' : 'OK'}</span></td>
   `;
@@ -143,22 +151,29 @@ function addLogRow(eventLabel, amp, thresh, isAlert) {
 
 function applyIncomingData(data) {
   if (!data) return;
+
+  if (typeof data.threshold === 'number') state.threshold = data.threshold;
+  if (typeof data.awayMode === 'boolean') state.awayMode = data.awayMode;
+  if (typeof data.battery === 'number') state.battery = data.battery;
+  if (typeof data.flowRate === 'number') state.flowRate = data.flowRate;
+  if (typeof data.totalLiters === 'number') state.totalLiters = data.totalLiters;
+
   if (typeof data.vibration === 'number') {
     state.vibration = data.vibration;
     if (data.vibration > state.sessionPeak) state.sessionPeak = data.vibration;
     state.history.push(data.vibration);
     state.history.shift();
     document.getElementById('lastSync').textContent = `SYNC · ${new Date().toLocaleTimeString('en-GB')}`;
+
+    const isAlert = data.vibration >= state.threshold || (state.awayMode && state.flowRate > 0.05);
     addLogRow(
-      data.vibration >= state.threshold ? 'Anomaly Threshold Exceeded' : 'Acoustic Telemetry Packet',
+      isAlert ? 'Anomaly Threshold Exceeded' : 'Telemetry Packet',
       data.vibration,
+      state.flowRate,
       state.threshold,
-      data.vibration >= state.threshold
+      isAlert
     );
   }
-  if (typeof data.threshold === 'number') state.threshold = data.threshold;
-  if (typeof data.awayMode === 'boolean') state.awayMode = data.awayMode;
-  if (typeof data.battery === 'number') state.battery = data.battery;
   updateUI();
 }
 
@@ -221,12 +236,19 @@ document.getElementById('awayToggle').addEventListener('change', (e) => {
 });
 
 function simulateSignal(val) {
-  syncToFirebase({ vibration: val, battery: state.battery });
+  const simFlow = val === 0 ? 0 : (val >= state.threshold ? 14.85 : 3.40);
+  const simTotal = Number((state.totalLiters + (simFlow / 60) * 5).toFixed(2));
+  syncToFirebase({
+    vibration: val,
+    flowRate: simFlow,
+    totalLiters: simTotal,
+    battery: state.battery
+  });
 }
 
 function resetAlert() {
   document.getElementById('alertBanner').classList.remove('active');
-  syncToFirebase({ vibration: 0 });
+  syncToFirebase({ vibration: 0, flowRate: 0 });
 }
 
 // Live Clock & Idle Wave Tick

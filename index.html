@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SMART METER — Acoustic Telemetry System</title>
+  <title>SMART METER — Acoustic & Flow Telemetry System</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
@@ -22,7 +22,7 @@
         <div class="brand-text">
           <span class="brand-title">SMART METER</span>
           <span class="brand-divider"></span>
-          <span class="brand-series">SERIES 01 · ACOUSTIC NODE</span>
+          <span class="brand-series">SERIES 01 · ACOUSTIC & FLOW NODE</span>
         </div>
       </div>
 
@@ -52,7 +52,7 @@
         <div class="hardware-top">
           <div>
             <span class="micro-label">ACTIVE HARDWARE UNIT</span>
-            <h1 class="hardware-name">Piezo Acoustic Sensor</h1>
+            <h1 class="hardware-name">Piezo & Flow Sensor</h1>
           </div>
           <div id="statusBadge" class="badge badge-ok">
             <span class="badge-dot"></span>
@@ -85,11 +85,11 @@
         <div class="hardware-specs mono">
           <div class="spec-item">
             <span class="spec-key">CORE</span>
-            <span class="spec-val">ESP32-C3</span>
+            <span class="spec-val">ESP32-WROOM-DA</span>
           </div>
           <div class="spec-item">
-            <span class="spec-key">TRANSDUCER</span>
-            <span class="spec-val">27MM PIEZO</span>
+            <span class="spec-key">SENSORS</span>
+            <span class="spec-val">PIEZO + YF-S201</span>
           </div>
           <div class="spec-item">
             <span class="spec-key">ENCLOSURE</span>
@@ -100,7 +100,7 @@
 
       <!-- Right Metrics & Waveform -->
       <div class="telemetry-column">
-        <div class="kpi-strip">
+        <div class="kpi-strip" style="grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));">
           <div class="card kpi-card">
             <span class="micro-label">AMPLITUDE</span>
             <div class="kpi-value mono">
@@ -108,6 +108,15 @@
               <span class="kpi-unit">ADC</span>
             </div>
             <span class="kpi-sub mono" id="peakText">PEAK · 0 ADC</span>
+          </div>
+
+          <div class="card kpi-card">
+            <span class="micro-label">FLOW RATE</span>
+            <div class="kpi-value mono">
+              <span id="flowRateValue">0.00</span>
+              <span class="kpi-unit">L/min</span>
+            </div>
+            <span class="kpi-sub mono">TOTAL · <span id="totalLitersValue">0.00</span> L</span>
           </div>
 
           <div class="card kpi-card">
@@ -134,7 +143,7 @@
           <div class="card-header">
             <div>
               <span class="card-title">Live Acoustic Telemetry</span>
-              <span class="card-subtitle">Real-time pipe vibration spectrum</span>
+              <span class="card-subtitle">Real-time pipe vibration & flow spectrum</span>
             </div>
             <div class="legend">
               <div class="legend-item"><span class="line-sample"></span> Signal</div>
@@ -204,13 +213,14 @@
                 <th>Time</th>
                 <th>Classification</th>
                 <th>Amplitude</th>
+                <th>Flow</th>
                 <th>Limit</th>
                 <th>Status</th>
               </tr>
             </thead>
             <tbody id="logTableBody">
               <tr>
-                <td class="mono" colspan="5" style="color: var(--text-muted);">Awaiting telemetry stream from node...</td>
+                <td class="mono" colspan="6" style="color: var(--text-muted);">Awaiting telemetry stream from node...</td>
               </tr>
             </tbody>
           </table>
